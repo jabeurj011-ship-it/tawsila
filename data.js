@@ -1,4 +1,4 @@
-```javascript
+javascript
 window.TAWSILA_DATA = {
   GABES_CENTER: [33.8815, 10.0982],
 
@@ -53,4 +53,3 @@ window.TAWSILA_DATA = {
     { id: 'meknassy', dest: 'المكناسي', region: 'وسط/ساحل', price: 10.550, duration: '1س45', occupied: [4, 8], carsWaiting: 1, note: 'خط بين ولايات الجنوب والوسط.' },
   ],
 };
-```

@@ -1,4 +1,4 @@
-```javascript
+javascript
 window.Tawsila = (function () {
   'use strict';
 
@@ -493,4 +493,3 @@ window.Tawsila = (function () {
     getSupabaseClient: () => sbClient,
   };
 })();
-```
