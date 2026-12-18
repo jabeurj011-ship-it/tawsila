@@ -1,4 +1,3 @@
-javascript
 window.Tawsila = (function () {
   'use strict';
 
@@ -13,7 +12,6 @@ window.Tawsila = (function () {
   let onDataSyncedCallback = null;
   let currentTicketCode = '';
 
-  // ---------- Safe Storage ----------
   function getDeviceId() {
     try {
       let id = localStorage.getItem(DEVICE_ID_KEY);
@@ -40,7 +38,7 @@ window.Tawsila = (function () {
   function saveBookings(list) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
     updateBadge();
   }
 
@@ -59,12 +57,11 @@ window.Tawsila = (function () {
     try {
       if (!cfg) localStorage.removeItem(SB_CONFIG_KEY);
       else localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
   }
 
   const CLIENT_DEVICE_ID = getDeviceId();
 
-  // ---------- Helpers ----------
   function fmtDT(n) {
     const val = Number.isFinite(Number(n)) ? Number(n) : 0;
     return val.toFixed(3) + ' دت';
@@ -135,14 +132,11 @@ window.Tawsila = (function () {
     ta.remove();
   }
 
-  // ---------- Shared Chrome Injection ----------
   function injectShell(activePage) {
-    // Top Stripe
     const stripe = document.createElement('div');
     stripe.className = 'louage-stripe w-full fixed top-0 left-0 right-0 z-50';
     document.body.prepend(stripe);
 
-    // Header
     const header = document.createElement('header');
     header.className = 'sticky top-1 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm';
     header.innerHTML = `
@@ -177,7 +171,6 @@ window.Tawsila = (function () {
     `;
     stripe.after(header);
 
-    // Bottom Navigation
     const navItems = [
       { id: 'home', href: 'index.html', icon: 'home', label: 'الرئيسية', color: 'text-slate-900' },
       { id: 'taxi', href: 'taxi.html', icon: 'car-taxi-front', label: 'تاكسي', color: 'text-amber-600' },
@@ -199,7 +192,6 @@ window.Tawsila = (function () {
     `;
     document.body.appendChild(nav);
 
-    // Shared Modals & Toast Container
     const extras = document.createElement('div');
     extras.innerHTML = `
       <div id="supabaseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
@@ -257,7 +249,6 @@ window.Tawsila = (function () {
     `;
     document.body.appendChild(extras);
 
-    // Wire shared events
     document.getElementById('supabaseSettingsBtn').addEventListener('click', () => {
       const cfg = loadSbConfig();
       document.getElementById('sbUrlInput').value = cfg ? cfg.url : '';
@@ -412,7 +403,7 @@ window.Tawsila = (function () {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'louage_trips' }, () => syncFromSupabase())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: 'client_device_id=eq.' + CLIENT_DEVICE_ID }, () => syncFromSupabase())
         .subscribe();
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
   }
 
   async function connectSupabase(url, anonKey, silent) {

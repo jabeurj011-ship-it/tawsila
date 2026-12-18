@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>توصيلة — الرئيسية | حجز التاكسي واللواج في قابس وتونس</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
+    <!-- Mode Notice -->
+    <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
+      <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+      <p id="modeBannerText" class="leading-relaxed">
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+      </p>
+    </div>
+
+    <!-- Hero -->
+    <section class="rounded-3xl bg-slate-900 text-white p-6 shadow-lg relative overflow-hidden">
+      <div class="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-amber-500/20"></div>
+      <div class="absolute left-8 -top-8 w-24 h-24 rounded-full bg-red-600/25"></div>
+      <div class="relative space-y-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-amber-300">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          قابس المدينة • تونس
+        </span>
+        <h2 class="text-2xl font-extrabold leading-snug">احجز التاكسي الفردي أو مقعد اللواج في ثواني</h2>
+        <p class="text-xs text-slate-300 leading-relaxed max-w-xl">
+          منصة خفيفة ومنظمة بصفحات مستقلة يسهل تطويرها وتوسيعها لاحقاً (لوحة سائقين، إدارة، دفع D17) مع ربط مباشر بقاعدة بيانات Supabase.
+        </p>
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <a href="taxi.html" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="car-taxi-front" class="w-4 h-4"></i>
+            اطلب تاكسي توّا
+          </a>
+          <a href="louage.html" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="bus-front" class="w-4 h-4"></i>
+            احجز مقعد لواج
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Service Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <a href="taxi.html" class="bg-white rounded-2xl border border-slate-200 hover:border-amber-400 p-5 shadow-sm transition flex items-start gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="car-taxi-front" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">تاكسي فردي</h3>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            خريطة قابس التفاعلية، حساب العداد والتعريفة الليلية (×1.5)، رسوم المطار، وتتبع حالة السائق.
+          </p>
+        </div>
+      </a>
+
+      <a href="louage.html" class="bg-white rounded-2xl border border-slate-200 hover:border-red-400 p-5 shadow-sm transition flex items-start gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+          <i data-lucide="bus-front" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">لواج بين الولايات</h3>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            21 خطاً من محطة قابس (نهج إشبيلية)، مخطط الـ 8 مقاعد التفاعلي، خيار السيارة الكاملة، وتذكرة QR.
+          </p>
+        </div>
+      </a>
+
+      <a href="trips.html" class="bg-white rounded-2xl border border-slate-200 hover:border-slate-400 p-5 shadow-sm transition flex items-start gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+          <i data-lucide="ticket" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">رحلاتي وتذاكري</h3>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            مراجعة الحجوزات النشطة والملغاة، عرض التذكرة الرقمية، وإلغاء الحجز مع تحرير المقاعد.
+          </p>
+        </div>
+      </a>
+
+      <a href="fares.html" class="bg-white rounded-2xl border border-slate-200 hover:border-slate-400 p-5 shadow-sm transition flex items-start gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+          <i data-lucide="list-ordered" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">الخطوط والأسعار</h3>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            جدول مرجعي قابل للبحث لكل أسعار اللواج الرسمية من قابس وقواعد تعريفة التاكسي.
+          </p>
+        </div>
+      </a>
+    </section>
+
+    <!-- Popular Routes Quick Links -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">أشهر الخطوط من محطة قابس</h3>
+        <a href="fares.html" class="text-xs font-bold text-red-600 hover:underline">كل الخطوط ←</a>
+      </div>
+      <div id="popularRoutesWrap" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    function renderPopular() {
+      const ids = ['tunis', 'sfax', 'djerba', 'medenine'];
+      const wrap = document.getElementById('popularRoutesWrap');
+      const list = window.TAWSILA_DATA.LOUAGE_ROUTES.filter(r => ids.includes(r.id));
+      wrap.innerHTML = list.map(r => `
+        <a href="louage.html?route=${encodeURIComponent(r.id)}"
+          class="p-3 rounded-xl bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 transition block">
+          <p class="text-xs font-extrabold text-slate-900 truncate">${Tawsila.escapeHtml(r.dest)}</p>
+          <p class="text-sm font-extrabold text-red-700 mt-1">${Tawsila.fmtDT(r.price)}</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">${r.duration}</p>
+        </a>
+      `).join('');
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      Tawsila.initPage('home', renderPopular);
+      renderPopular();
+    });
+  </script>
+</body>
+</html>

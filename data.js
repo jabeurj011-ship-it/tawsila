@@ -1,4 +1,3 @@
-javascript
 window.TAWSILA_DATA = {
   GABES_CENTER: [33.8815, 10.0982],
 
