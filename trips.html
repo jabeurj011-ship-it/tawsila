@@ -1,0 +1,122 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>رحلاتي — توصيلة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900">رحلاتي وحجوزاتي</h2>
+        <p class="text-xs text-slate-500 mt-0.5">تُحفظ محلياً أو تُزامن مباشرة مع Supabase</p>
+      </div>
+      <div class="flex gap-1.5">
+        <button type="button" data-trip-filter="all" class="trip-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition">الكل</button>
+        <button type="button" data-trip-filter="active" class="trip-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition">نشطة</button>
+        <button type="button" data-trip-filter="cancelled" class="trip-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition">ملغاة</button>
+      </div>
+    </div>
+
+    <div id="tripsListContainer" class="space-y-3"></div>
+  </main>
+
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-slate-900">تأكيد إلغاء الحجز</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">هل أنت متأكد من إلغاء هذه الرحلة؟</p>
+      <div class="flex gap-2">
+        <button id="confirmCancelYesBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">نعم، إلغاء</button>
+        <button id="confirmCancelNoBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">تراجع</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    (function () {
+      let filter = 'all';
+      let pendingCancelId = null;
+
+      function renderTrips() {
+        document.querySelectorAll('.trip-filter-btn').forEach(btn => {
+          const a = btn.dataset.tripFilter === filter;
+          btn.className = `trip-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition ${a ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+        });
+        const wrap = document.getElementById('tripsListContainer');
+        const list = Tawsila.loadBookings().filter(b => filter === 'all' || b.status === filter);
+        if (!list.length) {
+          wrap.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-700">لا توجد حجوزات هنا بعد</p>
+            <div class="flex justify-center gap-2 mt-3">
+              <a href="taxi.html" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">اطلب تاكسي</a>
+              <a href="louage.html" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">احجز لواج</a>
+            </div>
+          </div>`;
+          return;
+        }
+        wrap.innerHTML = list.map(b => {
+          const isL = b.type === 'louage';
+          const isA = b.status === 'active';
+          return `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isL ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}">${isL ? 'لواج' : 'تاكسي'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isA ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${isA ? 'نشط' : 'ملغى'}</span>
+                  <span class="font-mono text-[11px] text-slate-500">${Tawsila.escapeHtml(b.code)}</span>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900">${Tawsila.escapeHtml(b.from)} ← ${Tawsila.escapeHtml(b.to)}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">${Tawsila.escapeHtml(b.when)} • ${Tawsila.escapeHtml(b.payment)}${isL ? ` • ${Tawsila.escapeHtml(b.seatsLabel)}` : ''}</p>
+              </div>
+              <p class="text-base font-extrabold shrink-0 ${isL ? 'text-red-700' : 'text-amber-700'}">${Tawsila.fmtDT(b.total)}</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" data-ticket-id="${b.id}" class="view-ticket-btn flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">عرض التذكرة</button>
+              ${isA ? `<button type="button" data-cancel-id="${b.id}" class="cancel-trip-btn px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">إلغاء</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        wrap.querySelectorAll('.view-ticket-btn').forEach(btn => btn.addEventListener('click', () => {
+          const b = Tawsila.loadBookings().find(x => x.id === btn.dataset.ticketId);
+          if (b) Tawsila.openTicketModal(b);
+        }));
+        wrap.querySelectorAll('.cancel-trip-btn').forEach(btn => btn.addEventListener('click', () => {
+          pendingCancelId = btn.dataset.cancelId;
+          document.getElementById('confirmModal').classList.remove('hidden');
+        }));
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        Tawsila.initPage('trips', renderTrips);
+        renderTrips();
+        document.querySelectorAll('.trip-filter-btn').forEach(btn => btn.addEventListener('click', () => { filter = btn.dataset.tripFilter; renderTrips(); }));
+        document.getElementById('confirmCancelNoBtn').addEventListener('click', () => { pendingCancelId = null; document.getElementById('confirmModal').classList.add('hidden'); });
+        document.getElementById('confirmCancelYesBtn').addEventListener('click', async () => {
+          const id = pendingCancelId; pendingCancelId = null;
+          document.getElementById('confirmModal').classList.add('hidden');
+          if (!id) return;
+          const list = Tawsila.loadBookings();
+          const b = list.find(x => x.id === id);
+          if (!b) return;
+          if (Tawsila.isSupabaseConnected() && b.fromSupabase) {
+            await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', { p_booking_id: b.id, p_client_device_id: Tawsila.CLIENT_DEVICE_ID });
+          }
+          b.status = 'cancelled';
+          Tawsila.saveBookings(list);
+          renderTrips();
+          Tawsila.showToast('تم إلغاء الحجز', 'info');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+```

@@ -1,0 +1,342 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حجز تاكسي فردي — توصيلة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
+    <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
+      <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+      <p id="modeBannerText" class="leading-relaxed">
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+      </p>
+    </div>
+
+    <!-- Active Taxi Tracker -->
+    <div id="activeTaxiCard" class="hidden rounded-2xl bg-slate-900 text-white p-4 shadow-lg border border-slate-800">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+          <span id="taxiStatusText" class="text-sm font-bold text-emerald-300">جاري البحث عن أقرب تاكسي...</span>
+        </div>
+        <span id="taxiRideCode" class="text-[11px] font-mono bg-slate-800 px-2 py-0.5 rounded text-amber-300">#TXI-0000</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-3">
+        <div id="taxiProgressBar" class="h-full bg-amber-400 transition-all duration-700" style="width: 18%;"></div>
+      </div>
+      <div class="flex items-center justify-between gap-3 bg-slate-800/70 rounded-xl p-3 mb-3">
+        <div class="min-w-0">
+          <p class="text-sm font-bold truncate">سائق تاكسي فردي</p>
+          <p id="taxiVehicleLabel" class="text-xs text-slate-300 truncate"></p>
+        </div>
+        <div class="text-left shrink-0">
+          <p id="taxiActiveFare" class="text-base font-extrabold text-amber-400">0.000 دت</p>
+          <p id="taxiActivePay" class="text-[11px] text-slate-400">كاش</p>
+        </div>
+      </div>
+      <p id="taxiActiveRoute" class="text-xs text-slate-300 mb-3 truncate"></p>
+      <div class="flex gap-2">
+        <button id="taxiAdvanceBtn" type="button" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">تحديث حالة الرحلة</button>
+        <button id="taxiCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-bold text-xs transition">إلغاء</button>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold flex items-center gap-1.5">
+          <i data-lucide="map" class="w-4 h-4 text-amber-600"></i>
+          خريطة قابس التفاعلية
+        </h2>
+        <span class="text-[11px] text-slate-500">اضغط على الخريطة لتحديد الوصول</span>
+      </div>
+      <div id="taxiMap" class="w-full h-60 md:h-72 bg-slate-100"></div>
+      <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> الانطلاق</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span> الوصول</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> تاكسي قريب</span>
+        </div>
+        <span id="distanceReadout" class="font-bold text-slate-800">المسافة التقديرية: 3.5 كم</span>
+      </div>
+    </div>
+
+    <!-- Booking Form -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="taxiFromInput" class="block text-xs font-bold text-slate-700 mb-1">نقطة الانطلاق</label>
+          <input id="taxiFromInput" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-amber-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label for="taxiToInput" class="block text-xs font-bold text-slate-700 mb-1">الوجهة</label>
+          <input id="taxiToInput" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-amber-500 outline-none text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <p class="text-[11px] font-bold text-slate-500 mb-2">وجهات سريعة في قابس:</p>
+        <div id="quickPlacesWrap" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <label for="taxiDistanceSlider" class="font-bold text-slate-700">تعديل المسافة التقديرية</label>
+          <span id="taxiDistanceLabel" class="font-extrabold text-amber-700">3.5 كم</span>
+        </div>
+        <input id="taxiDistanceSlider" type="range" min="1" max="45" step="0.5" value="3.5" class="w-full accent-amber-500 cursor-pointer" />
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-700 mb-2">اختيار الفئة</p>
+        <div id="taxiTiersWrap" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="nightToggleBtn" type="button" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition">
+          <span class="flex items-center gap-2"><i data-lucide="moon" class="w-4 h-4"></i> تعريفة ليلية (×1.5 من 21:00 إلى 05:00)</span>
+          <span id="nightStatusPill" class="px-2 py-0.5 rounded-full text-[10px]">مفعّلة</span>
+        </button>
+        <div class="flex gap-2">
+          <button type="button" data-taxi-pay="كاش" class="taxi-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">كاش</button>
+          <button type="button" data-taxi-pay="D17" class="taxi-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">D17 / بطاقة</button>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] text-slate-500">التسعيرة التقديرية</p>
+          <div class="flex items-baseline gap-2">
+            <span id="taxiTotalFare" class="text-2xl font-extrabold text-slate-900">0.000 دت</span>
+            <span id="taxiFareNote" class="text-[11px] font-semibold text-amber-700"></span>
+          </div>
+        </div>
+        <button id="bookTaxiBtn" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          <i data-lucide="navigation" class="w-4 h-4"></i>
+          اطلب تاكسي توّا
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    (function () {
+      const D = window.TAWSILA_DATA;
+      const hr = new Date().getHours();
+      const s = {
+        from: D.GABES_PLACES[0].name,
+        to: D.GABES_PLACES[1].name,
+        fromCoords: D.GABES_PLACES[0].coords,
+        toCoords: D.GABES_PLACES[1].coords,
+        distanceKm: 3.5,
+        tier: 'basic',
+        isNight: hr >= 21 || hr < 5,
+        payment: 'كاش',
+        activeRideId: null,
+        stageIndex: 0,
+      };
+      let map, fromMarker, toMarker, routeLine;
+
+      function calcKm(a, b) {
+        const R = 6371;
+        const dLat = (b[0] - a[0]) * Math.PI / 180;
+        const dLon = (b[1] - a[1]) * Math.PI / 180;
+        const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+
+      function computeFare() {
+        const tierObj = D.TAXI_TIERS.find(t => t.id === s.tier) || D.TAXI_TIERS[0];
+        const metered = (Number(s.distanceKm) * tierObj.perKm) * tierObj.mult;
+        let total = tierObj.base + (s.isNight ? metered * 1.5 : metered);
+        let note = s.isNight ? 'تشمل زيادة ليلية ×1.5' : 'تعريفة نهارية';
+        if (s.from.includes('مطار')) { total += 15; note += ' + 15 دت مطار'; }
+        else if (s.to.includes('مطار')) { total += 7; note += ' + 7 دت مطار'; }
+        return { total, note, tierObj };
+      }
+
+      function renderPricing() {
+        const { total, note } = computeFare();
+        document.getElementById('distanceReadout').textContent = `المسافة التقديرية: ${s.distanceKm} كم`;
+        document.getElementById('taxiDistanceLabel').textContent = `${s.distanceKm} كم`;
+        document.getElementById('taxiTotalFare').textContent = Tawsila.fmtDT(total);
+        document.getElementById('taxiFareNote').textContent = note;
+
+        const nb = document.getElementById('nightToggleBtn');
+        const np = document.getElementById('nightStatusPill');
+        nb.className = s.isNight
+          ? 'flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition bg-slate-900 border-slate-900 text-amber-300'
+          : 'flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition bg-white border-slate-300 text-slate-700';
+        np.className = s.isNight ? 'px-2 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-extrabold' : 'px-2 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-600 font-bold';
+        np.textContent = s.isNight ? 'مفعّلة' : 'نهاري';
+
+        document.querySelectorAll('.taxi-pay-btn').forEach(btn => {
+          const active = btn.dataset.taxiPay === s.payment;
+          btn.className = `taxi-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`;
+        });
+      }
+
+      function renderTiers() {
+        const wrap = document.getElementById('taxiTiersWrap');
+        wrap.innerHTML = D.TAXI_TIERS.map(t => {
+          const a = s.tier === t.id;
+          return `<button type="button" data-tier-id="${t.id}" class="text-right p-3 rounded-xl border transition ${a ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200' : 'bg-white border-slate-200'}">
+            <div class="flex items-center justify-between"><span class="text-xs font-extrabold">${t.name}</span><span class="text-[11px] font-bold text-amber-700">${t.base.toFixed(0)} دت+</span></div>
+            <p class="text-[11px] text-slate-500 mt-1">${t.desc}</p>
+          </button>`;
+        }).join('');
+        wrap.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+          s.tier = btn.dataset.tierId;
+          renderTiers();
+          renderPricing();
+        }));
+      }
+
+      function renderQuickPlaces() {
+        const wrap = document.getElementById('quickPlacesWrap');
+        wrap.innerHTML = D.GABES_PLACES.map(p => `<button type="button" data-place-id="${p.id}" class="shrink-0 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-amber-50 text-xs font-semibold text-slate-700">${Tawsila.escapeHtml(p.name)}</button>`).join('');
+        wrap.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+          const p = D.GABES_PLACES.find(x => x.id === btn.dataset.placeId);
+          if (!p) return;
+          s.to = p.name; s.toCoords = p.coords; s.distanceKm = p.distFromCenter;
+          document.getElementById('taxiToInput').value = p.name;
+          document.getElementById('taxiDistanceSlider').value = p.distFromCenter;
+          updateMarkers();
+          renderPricing();
+        }));
+      }
+
+      function updateMarkers() {
+        if (!map) return;
+        fromMarker.setLatLng(s.fromCoords);
+        toMarker.setLatLng(s.toCoords);
+        routeLine.setLatLngs([s.fromCoords, s.toCoords]);
+        try { map.fitBounds([s.fromCoords, s.toCoords], { padding: [35, 35], maxZoom: 15 }); } catch (e) {}
+      }
+
+      function renderActiveCard() {
+        const card = document.getElementById('activeTaxiCard');
+        const active = Tawsila.loadBookings().find(b => b.id === s.activeRideId && b.status === 'active' && b.type === 'taxi');
+        if (!active) { card.classList.add('hidden'); return; }
+        const st = D.TAXI_STAGES[s.stageIndex] || D.TAXI_STAGES[0];
+        card.classList.remove('hidden');
+        document.getElementById('taxiStatusText').textContent = st.text;
+        document.getElementById('taxiRideCode').textContent = active.code;
+        document.getElementById('taxiProgressBar').style.width = st.pct + '%';
+        document.getElementById('taxiVehicleLabel').textContent = `${active.tierName} • تقدير الوصول: ${st.eta}`;
+        document.getElementById('taxiActiveFare').textContent = Tawsila.fmtDT(active.total);
+        document.getElementById('taxiActivePay').textContent = active.payment;
+        document.getElementById('taxiActiveRoute').textContent = `من: ${active.from} ← إلى: ${active.to}`;
+      }
+
+      function initMap() {
+        const el = document.getElementById('taxiMap');
+        if (!el || typeof L === 'undefined') return;
+        try {
+          map = L.map('taxiMap').setView(D.GABES_CENTER, 13);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }).addTo(map);
+          [[33.8842, 10.1010], [33.8788, 10.0942], [33.8878, 10.0898]].forEach((pos, i) => {
+            L.circleMarker(pos, { radius: 7, color: '#b45309', fillColor: '#f59e0b', fillOpacity: 1, weight: 2 }).addTo(map).bindPopup(`تاكسي متاح #${i + 1}`);
+          });
+          fromMarker = L.circleMarker(s.fromCoords, { radius: 9, color: '#065f46', fillColor: '#10b981', fillOpacity: 1, weight: 3 }).addTo(map);
+          toMarker = L.circleMarker(s.toCoords, { radius: 9, color: '#991b1b', fillColor: '#dc2626', fillOpacity: 1, weight: 3 }).addTo(map);
+          routeLine = L.polyline([s.fromCoords, s.toCoords], { color: '#d97706', weight: 3, dashArray: '6, 6' }).addTo(map);
+          map.on('click', e => {
+            s.toCoords = [e.latlng.lat, e.latlng.lng];
+            s.to = `موقع محدد (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
+            document.getElementById('taxiToInput').value = s.to;
+            s.distanceKm = Math.max(1, Math.min(45, Math.round(calcKm(s.fromCoords, s.toCoords) * 2) / 2));
+            document.getElementById('taxiDistanceSlider').value = s.distanceKm;
+            updateMarkers();
+            renderPricing();
+          });
+        } catch (e) {}
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        Tawsila.initPage('taxi', renderActiveCard);
+        document.getElementById('taxiFromInput').value = s.from;
+        document.getElementById('taxiToInput').value = s.to;
+        renderQuickPlaces();
+        renderTiers();
+        renderPricing();
+        renderActiveCard();
+        initMap();
+
+        document.getElementById('taxiFromInput').addEventListener('input', e => { s.from = e.target.value; renderPricing(); });
+        document.getElementById('taxiToInput').addEventListener('input', e => { s.to = e.target.value; renderPricing(); });
+        document.getElementById('taxiDistanceSlider').addEventListener('input', e => { s.distanceKm = Number(e.target.value); renderPricing(); });
+        document.getElementById('nightToggleBtn').addEventListener('click', () => { s.isNight = !s.isNight; renderPricing(); });
+        document.querySelectorAll('.taxi-pay-btn').forEach(btn => btn.addEventListener('click', () => { s.payment = btn.dataset.taxiPay; renderPricing(); }));
+
+        document.getElementById('bookTaxiBtn').addEventListener('click', async () => {
+          if (!s.from.trim() || !s.to.trim()) { Tawsila.showToast('أدخل نقطة الانطلاق والوجهة', 'error'); return; }
+          const { total, tierObj } = computeFare();
+          const localBooking = {
+            id: 'b_' + Date.now(), type: 'taxi', code: Tawsila.genCode('TXI'),
+            title: `تاكسي فردي (${tierObj.name})`, tierName: tierObj.name,
+            from: s.from.trim(), to: s.to.trim(),
+            when: 'انطلاق فوري • ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' }),
+            payment: s.payment, total, status: 'active',
+          };
+          const list = Tawsila.loadBookings();
+          if (Tawsila.isSupabaseConnected()) {
+            const sb = Tawsila.getSupabaseClient();
+            const { data, error } = await sb.from('bookings').insert({
+              booking_code: localBooking.code, booking_type: 'taxi', title: localBooking.title,
+              tier_name: localBooking.tierName, origin: localBooking.from, destination: localBooking.to,
+              origin_lat: s.fromCoords[0], origin_lng: s.fromCoords[1], dest_lat: s.toCoords[0], dest_lng: s.toCoords[1],
+              distance_km: s.distanceKm, is_night: s.isNight, departure_label: localBooking.when,
+              payment_method: localBooking.payment, total_tnd: Number(total.toFixed(3)),
+              status: 'active', client_device_id: Tawsila.CLIENT_DEVICE_ID,
+            }).select().single();
+            const saved = (!error && data) ? Tawsila.mapDbBooking(data) : localBooking;
+            list.unshift(saved);
+            Tawsila.saveBookings(list);
+            s.activeRideId = saved.id;
+            Tawsila.showToast(error ? 'تم الحفظ محلياً فقط' : 'تم حفظ الطلب في Supabase!', error ? 'error' : 'success');
+          } else {
+            list.unshift(localBooking);
+            Tawsila.saveBookings(list);
+            s.activeRideId = localBooking.id;
+            Tawsila.showToast('تم إرسال طلب التاكسي بنجاح!', 'success');
+          }
+          s.stageIndex = 0;
+          renderActiveCard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('taxiAdvanceBtn').addEventListener('click', () => {
+          s.stageIndex = (s.stageIndex + 1) % D.TAXI_STAGES.length;
+          renderActiveCard();
+        });
+        document.getElementById('taxiCancelBtn').addEventListener('click', async () => {
+          const list = Tawsila.loadBookings();
+          const b = list.find(x => x.id === s.activeRideId);
+          if (!b) return;
+          if (Tawsila.isSupabaseConnected() && b.fromSupabase) {
+            await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', { p_booking_id: b.id, p_client_device_id: Tawsila.CLIENT_DEVICE_ID });
+          }
+          b.status = 'cancelled';
+          Tawsila.saveBookings(list);
+          s.activeRideId = null;
+          renderActiveCard();
+          Tawsila.showToast('تم إلغاء الرحلة', 'info');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+```

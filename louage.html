@@ -1,0 +1,285 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حجز لواج — توصيلة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
+    <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
+      <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+      <p id="modeBannerText" class="leading-relaxed">
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+      </p>
+    </div>
+
+    <div class="rounded-2xl bg-gradient-to-l from-red-600 to-red-700 text-white p-4 shadow-md flex items-center justify-between gap-3">
+      <div>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold mb-1.5">محطة الانطلاق الرئيسية</span>
+        <h2 class="text-lg font-extrabold">محطة اللواجات بقابس</h2>
+        <p class="text-xs text-red-100 mt-0.5">شارع نهج إشبيلية، قابس المدينة</p>
+      </div>
+      <div class="bg-white/15 rounded-xl px-3 py-2 text-center shrink-0">
+        <p id="louageRouteCount" class="text-lg font-extrabold leading-none">21</p>
+        <p class="text-[10px] text-red-100 mt-1">خط مفعّل</p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-3"></i>
+        <input id="louageSearchInput" type="text" placeholder="ابحث عن وجهة (تونس، صفاقس، جربة، مدنين...)"
+          class="w-full pr-9 pl-3 py-2.5 rounded-xl border border-slate-300 focus:border-red-500 outline-none text-sm" />
+      </div>
+      <div id="louageRegionsWrap" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+
+    <div id="louageRoutesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+  </main>
+
+  <!-- Louage Seat Booking Modal -->
+  <div id="louageModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between z-10">
+        <div>
+          <h3 id="modalRouteTitle" class="text-base font-extrabold text-slate-900"></h3>
+          <p id="modalRouteMeta" class="text-[11px] text-slate-500"></p>
+        </div>
+        <button id="closeLouageModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <div class="flex gap-2 p-1 bg-slate-100 rounded-xl">
+          <button id="modeSeatsBtn" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold transition">مقاعد فردية</button>
+          <button id="modeFullBtn" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold transition">سيارة كاملة (8 مقاعد)</button>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+          <div class="max-w-[260px] mx-auto bg-white rounded-2xl border-2 border-slate-300 p-3 space-y-2.5">
+            <div class="h-1 w-16 bg-red-600 rounded-full mx-auto mb-1"></div>
+            <div class="grid grid-cols-3 gap-2 items-center">
+              <div class="col-span-2 h-11 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-[11px] font-bold text-slate-500">السائق</div>
+              <button type="button" data-seat="1" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-seat="2" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+              <button type="button" data-seat="3" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+              <button type="button" data-seat="4" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-seat="5" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+              <button type="button" data-seat="6" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+              <button type="button" data-seat="7" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+              <button type="button" data-seat="8" class="seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center"></button>
+            </div>
+          </div>
+          <p id="selectedSeatsSummary" class="text-center text-xs font-bold text-slate-700 mt-2.5"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="departureModeSelect" class="block text-xs font-bold text-slate-700 mb-1">موعد الانطلاق</label>
+            <select id="departureModeSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold outline-none focus:border-red-500">
+              <option value="now">أقرب لواج يمتلئ</option>
+              <option value="scheduled">تحديد ساعة معينة</option>
+            </select>
+          </div>
+          <div id="scheduledTimeWrap" class="hidden">
+            <label for="scheduledTimeInput" class="block text-xs font-bold text-slate-700 mb-1">الساعة المطلوبة</label>
+            <input id="scheduledTimeInput" type="time" value="08:00" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold outline-none focus:border-red-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="passengerNameInput" type="text" placeholder="الاسم الكامل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-red-500" />
+          <input id="passengerPhoneInput" type="tel" placeholder="رقم الهاتف (98 123 456)" dir="ltr" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-right outline-none focus:border-red-500" />
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" data-louage-pay="كاش بالمحطة" class="louage-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">كاش بالمحطة</button>
+          <button type="button" data-louage-pay="D17" class="louage-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">D17 / دفع إلكتروني</button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] text-slate-500">المبلغ الإجمالي</p>
+            <p id="modalTotalPrice" class="text-xl font-extrabold text-red-700">0.000 دت</p>
+          </div>
+          <button id="confirmLouageBtn" type="button" class="px-5 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm shadow-md transition">
+            تأكيد الحجز
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    (function () {
+      const D = window.TAWSILA_DATA;
+      const s = { search: '', region: 'الكل', selectedRouteId: null, mode: 'seats', selectedSeats: [], departureMode: 'now', payment: 'كاش بالمحطة' };
+
+      function renderRegions() {
+        const wrap = document.getElementById('louageRegionsWrap');
+        wrap.innerHTML = D.LOUAGE_REGIONS.map(r => `<button type="button" data-region="${r}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${s.region === r ? 'bg-red-600 border-red-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700'}">${r}</button>`).join('');
+        wrap.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+          s.region = btn.dataset.region;
+          renderRegions();
+          renderGrid();
+        }));
+      }
+
+      function renderGrid() {
+        const q = s.search.trim().toLowerCase();
+        const list = D.LOUAGE_ROUTES.filter(r => (s.region === 'الكل' || r.region === s.region) && (!q || r.dest.toLowerCase().includes(q) || r.region.toLowerCase().includes(q)));
+        document.getElementById('louageRouteCount').textContent = list.length;
+        const grid = document.getElementById('louageRoutesGrid');
+        if (!list.length) {
+          grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">لا توجد خطوط مطابقة</div>';
+          return;
+        }
+        grid.innerHTML = list.map(r => {
+          const avail = 8 - r.occupied.length;
+          return `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold mb-1">${r.region}</span>
+                  <h3 class="text-base font-extrabold text-slate-900">قابس ← ${Tawsila.escapeHtml(r.dest)}</h3>
+                </div>
+                <p class="text-base font-extrabold text-red-700 shrink-0">${Tawsila.fmtDT(r.price)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-500">
+                <span class="px-2 py-0.5 rounded-full border ${avail >= 4 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'} font-bold">${avail} مقاعد شاغرة</span>
+                <span>${r.duration}</span>
+                <span>${r.carsWaiting} سيارات منتظرة</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2">${Tawsila.escapeHtml(r.note)}</p>
+            </div>
+            <button type="button" data-route-id="${r.id}" class="open-route-btn w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold transition">احجز مقعداً</button>
+          </article>`;
+        }).join('');
+        grid.querySelectorAll('.open-route-btn').forEach(btn => btn.addEventListener('click', () => openModal(btn.dataset.routeId)));
+      }
+
+      function openModal(routeId) {
+        const route = D.LOUAGE_ROUTES.find(r => r.id === routeId);
+        if (!route) return;
+        s.selectedRouteId = routeId; s.mode = 'seats'; s.selectedSeats = [];
+        document.getElementById('modalRouteTitle').textContent = `حجز لواج: قابس ← ${route.dest}`;
+        document.getElementById('modalRouteMeta').textContent = `${Tawsila.fmtDT(route.price)} للمقعد • ${route.duration}`;
+        document.getElementById('louageModal').classList.remove('hidden');
+        renderModalSeats();
+      }
+
+      function renderModalSeats() {
+        const route = D.LOUAGE_ROUTES.find(r => r.id === s.selectedRouteId);
+        if (!route) return;
+        const isFull = s.mode === 'full';
+        document.getElementById('modeSeatsBtn').className = `flex-1 py-2 rounded-lg text-xs font-bold transition ${!isFull ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`;
+        document.getElementById('modeFullBtn').className = `flex-1 py-2 rounded-lg text-xs font-bold transition ${isFull ? 'bg-white shadow text-red-700' : 'text-slate-500'}`;
+        document.querySelectorAll('[data-seat]').forEach(btn => {
+          const n = Number(btn.dataset.seat);
+          const occ = !isFull && route.occupied.includes(n);
+          const sel = isFull || s.selectedSeats.includes(n);
+          btn.disabled = occ || isFull;
+          btn.innerHTML = `<span class="leading-none">${n}</span><span class="text-[9px] font-normal mt-0.5">${occ ? 'محجوز' : sel ? 'مختار' : 'شاغر'}</span>`;
+          btn.className = occ
+            ? 'seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed'
+            : sel
+              ? 'seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center bg-red-600 border-red-700 text-white'
+              : 'seat-btn h-11 rounded-xl border text-xs font-extrabold flex flex-col items-center justify-center bg-white border-slate-300 text-slate-700 hover:border-red-400';
+        });
+        const count = isFull ? 8 : s.selectedSeats.length;
+        document.getElementById('selectedSeatsSummary').textContent = isFull
+          ? 'سيارة لواج كاملة (8 مقاعد)'
+          : (count ? `المقاعد المختارة (${count}): ${s.selectedSeats.slice().sort((a,b)=>a-b).join('، ')}` : 'اضغط على المقاعد الشاغرة لاختيارها');
+        document.getElementById('modalTotalPrice').textContent = Tawsila.fmtDT(count * route.price);
+        document.querySelectorAll('.louage-pay-btn').forEach(btn => {
+          const active = btn.dataset.louagePay === s.payment;
+          btn.className = `louage-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700'}`;
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        Tawsila.initPage('louage', () => { renderGrid(); if (!document.getElementById('louageModal').classList.contains('hidden')) renderModalSeats(); });
+        renderRegions();
+        renderGrid();
+
+        const params = new URLSearchParams(window.location.search);
+        const preRoute = params.get('route');
+        if (preRoute) openModal(preRoute);
+
+        document.getElementById('louageSearchInput').addEventListener('input', e => { s.search = e.target.value; renderGrid(); });
+        document.getElementById('closeLouageModalBtn').addEventListener('click', () => document.getElementById('louageModal').classList.add('hidden'));
+        document.getElementById('modeSeatsBtn').addEventListener('click', () => { s.mode = 'seats'; renderModalSeats(); });
+        document.getElementById('modeFullBtn').addEventListener('click', () => { s.mode = 'full'; renderModalSeats(); });
+        document.querySelectorAll('[data-seat]').forEach(btn => btn.addEventListener('click', () => {
+          if (s.mode === 'full') return;
+          const n = Number(btn.dataset.seat);
+          const idx = s.selectedSeats.indexOf(n);
+          if (idx >= 0) s.selectedSeats.splice(idx, 1); else s.selectedSeats.push(n);
+          renderModalSeats();
+        }));
+        document.getElementById('departureModeSelect').addEventListener('change', e => {
+          s.departureMode = e.target.value;
+          document.getElementById('scheduledTimeWrap').classList.toggle('hidden', e.target.value !== 'scheduled');
+        });
+        document.querySelectorAll('.louage-pay-btn').forEach(btn => btn.addEventListener('click', () => { s.payment = btn.dataset.louagePay; renderModalSeats(); }));
+
+        document.getElementById('confirmLouageBtn').addEventListener('click', async () => {
+          const route = D.LOUAGE_ROUTES.find(r => r.id === s.selectedRouteId);
+          if (!route) return;
+          const isFull = s.mode === 'full';
+          const seats = isFull ? [1,2,3,4,5,6,7,8] : s.selectedSeats.slice().sort((a,b)=>a-b);
+          if (!seats.length) { Tawsila.showToast('اختر مقعداً واحداً على الأقل', 'error'); return; }
+          const name = document.getElementById('passengerNameInput').value.trim();
+          const phone = document.getElementById('passengerPhoneInput').value.trim();
+          if (!name) { Tawsila.showToast('أدخل الاسم الكامل للمسافر', 'error'); return; }
+          const whenStr = s.departureMode === 'scheduled' ? `الساعة ${document.getElementById('scheduledTimeInput').value}` : 'أقرب لواج يمتلئ';
+          const code = Tawsila.genCode('LWG');
+
+          if (Tawsila.isSupabaseConnected()) {
+            const { data, error } = await Tawsila.getSupabaseClient().rpc('reserve_louage_seats', {
+              p_route_id: route.id, p_seats: seats, p_booking_code: code, p_departure_label: whenStr,
+              p_passenger_name: name, p_passenger_phone: phone || null, p_payment_method: s.payment,
+              p_is_full: isFull, p_client_device_id: Tawsila.CLIENT_DEVICE_ID,
+            });
+            if (error) {
+              Tawsila.showToast((error.message || '').includes('SEAT_ALREADY_TAKEN') ? 'أحد المقاعد حُجز للتو!' : 'تعذّر تأكيد الحجز', 'error');
+              Tawsila.syncFromSupabase();
+              return;
+            }
+            const mapped = Tawsila.mapDbBooking(data);
+            const list = Tawsila.loadBookings(); list.unshift(mapped); Tawsila.saveBookings(list);
+            document.getElementById('louageModal').classList.add('hidden');
+            Tawsila.openTicketModal(mapped);
+            Tawsila.showToast('تم الحجز في Supabase بنجاح!', 'success');
+            Tawsila.syncFromSupabase();
+          } else {
+            const booking = {
+              id: 'b_' + Date.now(), type: 'louage', code, title: `لواج قابس ← ${route.dest}`,
+              from: 'محطة لواج قابس', to: route.dest, seatsLabel: isFull ? 'سيارة كاملة (8 مقاعد)' : `مقعد ${seats.join('، ')}`,
+              when: whenStr, payment: s.payment, total: seats.length * route.price, status: 'active',
+            };
+            const list = Tawsila.loadBookings(); list.unshift(booking); Tawsila.saveBookings(list);
+            document.getElementById('louageModal').classList.add('hidden');
+            Tawsila.openTicketModal(booking);
+            Tawsila.showToast('تم تأكيد حجز اللواج بنجاح!', 'success');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+```

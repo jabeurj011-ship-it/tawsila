@@ -1,0 +1,81 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>الخطوط والأسعار — توصيلة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <h2 class="text-base font-extrabold text-slate-900">ملخص تعريفة التاكسي الفردي (تونس)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="font-extrabold">عادي (Basic)</p><p class="text-slate-600 mt-1">الانطلاق: 5.000 دت • العداد × 1.10</p></div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><p class="font-extrabold text-amber-900">مريح (Confort)</p><p class="text-amber-800 mt-1">الانطلاق: 6.000 دت • العداد × 1.20</p></div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="font-extrabold">عائلي (Confort+)</p><p class="text-slate-600 mt-1">الانطلاق: 10.000 دت • العداد × 1.35</p></div>
+      </div>
+      <ul class="text-xs text-slate-600 space-y-1.5 list-disc pr-4">
+        <li><strong>زيادة ليلية:</strong> ×1.5 تُطبّق من 21:00 إلى 05:00 صباحاً.</li>
+        <li><strong>المطار:</strong> +15 دت انطلاق / +7 دت نزول (داخل المدينة).</li>
+        <li><strong>نصيحة محطة اللواج:</strong> جهّز أوراقاً نقدية صغيرة (10 أو 20 دت).</li>
+      </ul>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">جدول أسعار اللواج من قابس</h2>
+          <p class="text-[11px] text-slate-500">المصدر المرجعي: gabeslouages.tn ودليل السفر في تونس</p>
+        </div>
+        <input id="faresSearchInput" type="text" placeholder="تصفية الوجهة..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-red-500 w-full sm:w-48" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 font-bold">الوجهة</th>
+              <th class="py-2.5 px-3 font-bold">المنطقة</th>
+              <th class="py-2.5 px-3 font-bold">الزمن التقريبي</th>
+              <th class="py-2.5 px-3 font-bold">السعر الرسمي</th>
+              <th class="py-2.5 px-3 font-bold">حجز</th>
+            </tr>
+          </thead>
+          <tbody id="faresTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    (function () {
+      let query = '';
+      function renderTable() {
+        const q = query.trim().toLowerCase();
+        const list = window.TAWSILA_DATA.LOUAGE_ROUTES.filter(r => !q || r.dest.toLowerCase().includes(q) || r.region.toLowerCase().includes(q));
+        document.getElementById('faresTableBody').innerHTML = list.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-bold text-slate-900">${Tawsila.escapeHtml(r.dest)}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.region}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.duration}</td>
+            <td class="py-2.5 px-3 font-extrabold text-red-700">${Tawsila.fmtDT(r.price)}</td>
+            <td class="py-2.5 px-3"><a href="louage.html?route=${encodeURIComponent(r.id)}" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px] inline-block">حجز</a></td>
+          </tr>
+        `).join('');
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        Tawsila.initPage('fares', renderTable);
+        renderTable();
+        document.getElementById('faresSearchInput').addEventListener('input', e => { query = e.target.value; renderTable(); });
+      });
+    })();
+  </script>
+</body>
+</html>
+```
