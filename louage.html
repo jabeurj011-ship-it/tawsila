@@ -14,7 +14,7 @@
     <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
       <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
       <p id="modeBannerText" class="leading-relaxed">
-        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع محلي مع ربط خرائط Google حتى تربط Supabase.
       </p>
     </div>
 
@@ -42,7 +42,6 @@
     <div id="louageRoutesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
   </main>
 
-  <!-- Louage Seat Booking Modal -->
   <div id="louageModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between z-10">
@@ -102,6 +101,17 @@
           <input id="passengerPhoneInput" type="tel" placeholder="رقم الهاتف (98 123 456)" dir="ltr" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-right outline-none focus:border-red-500" />
         </div>
 
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="pickupLocationInput" class="text-xs font-bold text-slate-700">موقع الانطلاق / الالتقاء (Google Maps)</label>
+            <div class="flex items-center gap-2">
+              <button id="louageLocateBtn" type="button" class="text-[11px] font-bold text-slate-700 hover:underline">موقعي</button>
+              <a id="louageMapsLink" href="https://www.google.com/maps/search/?api=1&query=33.8868,10.0938" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-700 hover:underline">فتح في Google Maps</a>
+            </div>
+          </div>
+          <input id="pickupLocationInput" type="text" value="محطة اللواجات (نهج إشبيلية، قابس)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-red-500" />
+        </div>
+
         <div class="flex gap-2">
           <button type="button" data-louage-pay="كاش بالمحطة" class="louage-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">كاش بالمحطة</button>
           <button type="button" data-louage-pay="D17" class="louage-pay-btn flex-1 py-2.5 rounded-xl border text-xs font-bold transition">D17 / دفع إلكتروني</button>
@@ -125,7 +135,22 @@
   <script>
     (function () {
       const D = window.TAWSILA_DATA;
-      const s = { search: '', region: 'الكل', selectedRouteId: null, mode: 'seats', selectedSeats: [], departureMode: 'now', payment: 'كاش بالمحطة' };
+      const s = {
+        search: '',
+        region: 'الكل',
+        selectedRouteId: null,
+        mode: 'seats',
+        selectedSeats: [],
+        departureMode: 'now',
+        payment: 'كاش بالمحطة',
+        pickupCoords: [33.8868, 10.0938],
+      };
+
+      function updateLouageMapsLink() {
+        const link = document.getElementById('louageMapsLink');
+        const val = document.getElementById('pickupLocationInput').value.trim();
+        if (link) link.href = val ? Tawsila.buildMapsSearchUrl(val) : Tawsila.buildMapsSearchUrl(s.pickupCoords);
+      }
 
       function renderRegions() {
         const wrap = document.getElementById('louageRegionsWrap');
@@ -152,7 +177,7 @@
             <div>
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold mb-1">${r.region}</span>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold mb-1">${Tawsila.escapeHtml(r.region)}</span>
                   <h3 class="text-base font-extrabold text-slate-900">قابس ← ${Tawsila.escapeHtml(r.dest)}</h3>
                 </div>
                 <p class="text-base font-extrabold text-red-700 shrink-0">${Tawsila.fmtDT(r.price)}</p>
@@ -173,16 +198,24 @@
       function openModal(routeId) {
         const route = D.LOUAGE_ROUTES.find(r => r.id === routeId);
         if (!route) return;
-        s.selectedRouteId = routeId; s.mode = 'seats'; s.selectedSeats = [];
+        s.selectedRouteId = routeId;
+        s.mode = 'seats';
+        s.selectedSeats = [];
         document.getElementById('modalRouteTitle').textContent = `حجز لواج: قابس ← ${route.dest}`;
         document.getElementById('modalRouteMeta').textContent = `${Tawsila.fmtDT(route.price)} للمقعد • ${route.duration}`;
+        updateLouageMapsLink();
         document.getElementById('louageModal').classList.remove('hidden');
         renderModalSeats();
+      }
+
+      function sanitizeSelectedSeats(route) {
+        s.selectedSeats = s.selectedSeats.filter(n => !route.occupied.includes(n));
       }
 
       function renderModalSeats() {
         const route = D.LOUAGE_ROUTES.find(r => r.id === s.selectedRouteId);
         if (!route) return;
+        sanitizeSelectedSeats(route);
         const isFull = s.mode === 'full';
         document.getElementById('modeSeatsBtn').className = `flex-1 py-2 rounded-lg text-xs font-bold transition ${!isFull ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`;
         document.getElementById('modeFullBtn').className = `flex-1 py-2 rounded-lg text-xs font-bold transition ${isFull ? 'bg-white shadow text-red-700' : 'text-slate-500'}`;
@@ -218,6 +251,19 @@
         const preRoute = params.get('route');
         if (preRoute) openModal(preRoute);
 
+        document.getElementById('pickupLocationInput').addEventListener('input', updateLouageMapsLink);
+        document.getElementById('louageLocateBtn').addEventListener('click', () => {
+          if (!navigator.geolocation) { Tawsila.showToast('المتصفح لا يدعم GPS', 'error'); return; }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              s.pickupCoords = [pos.coords.latitude, pos.coords.longitude];
+              document.getElementById('pickupLocationInput').value = `موقعي (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+              updateLouageMapsLink();
+            },
+            () => Tawsila.showToast('تعذّر تحديد الموقع', 'error')
+          );
+        });
+
         document.getElementById('louageSearchInput').addEventListener('input', e => { s.search = e.target.value; renderGrid(); });
         document.getElementById('closeLouageModalBtn').addEventListener('click', () => document.getElementById('louageModal').classList.add('hidden'));
         document.getElementById('modeSeatsBtn').addEventListener('click', () => { s.mode = 'seats'; renderModalSeats(); });
@@ -243,6 +289,7 @@
           if (!seats.length) { Tawsila.showToast('اختر مقعداً واحداً على الأقل', 'error'); return; }
           const name = document.getElementById('passengerNameInput').value.trim();
           const phone = document.getElementById('passengerPhoneInput').value.trim();
+          const originLabel = document.getElementById('pickupLocationInput').value.trim() || 'محطة لواج قابس';
           if (!name) { Tawsila.showToast('أدخل الاسم الكامل للمسافر', 'error'); return; }
           const whenStr = s.departureMode === 'scheduled' ? `الساعة ${document.getElementById('scheduledTimeInput').value}` : 'أقرب لواج يمتلئ';
           const code = Tawsila.genCode('LWG');
@@ -267,7 +314,8 @@
           } else {
             const booking = {
               id: 'b_' + Date.now(), type: 'louage', code, title: `لواج قابس ← ${route.dest}`,
-              from: 'محطة لواج قابس', to: route.dest, seatsLabel: isFull ? 'سيارة كاملة (8 مقاعد)' : `مقعد ${seats.join('، ')}`,
+              from: originLabel, to: route.dest, fromCoords: [...s.pickupCoords],
+              seatsLabel: isFull ? 'سيارة كاملة (8 مقاعد)' : `مقعد ${seats.join('، ')}`,
               when: whenStr, payment: s.payment, total: seats.length * route.price, status: 'active',
             };
             const list = Tawsila.loadBookings(); list.unshift(booking); Tawsila.saveBookings(list);

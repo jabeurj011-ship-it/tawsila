@@ -64,6 +64,9 @@
         wrap.innerHTML = list.map(b => {
           const isL = b.type === 'louage';
           const isA = b.status === 'active';
+          const mapsHref = b.fromCoords && b.toCoords
+            ? Tawsila.buildMapsDirectionsUrl(b.fromCoords, b.toCoords)
+            : Tawsila.buildMapsSearchUrl(`${b.from} إلى ${b.to}`);
           return `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -77,8 +80,9 @@
               </div>
               <p class="text-base font-extrabold shrink-0 ${isL ? 'text-red-700' : 'text-amber-700'}">${Tawsila.fmtDT(b.total)}</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" data-ticket-id="${b.id}" class="view-ticket-btn flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">عرض التذكرة</button>
+              <a href="${Tawsila.escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">Google Maps</a>
               ${isA ? `<button type="button" data-cancel-id="${b.id}" class="cancel-trip-btn px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">إلغاء</button>` : ''}
             </div>
           </div>`;
@@ -106,7 +110,15 @@
           const b = list.find(x => x.id === id);
           if (!b) return;
           if (Tawsila.isSupabaseConnected() && b.fromSupabase) {
-            await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', { p_booking_id: b.id, p_client_device_id: Tawsila.CLIENT_DEVICE_ID });
+            const { error } = await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', {
+              p_booking_id: b.id,
+              p_client_device_id: Tawsila.CLIENT_DEVICE_ID,
+            });
+            if (error) {
+              Tawsila.showToast('تعذّر إلغاء الحجز في قاعدة البيانات', 'error');
+              Tawsila.syncFromSupabase();
+              return;
+            }
           }
           b.status = 'cancelled';
           Tawsila.saveBookings(list);

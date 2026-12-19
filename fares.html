@@ -61,7 +61,7 @@
         document.getElementById('faresTableBody').innerHTML = list.map(r => `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-bold text-slate-900">${Tawsila.escapeHtml(r.dest)}</td>
-            <td class="py-2.5 px-3 text-slate-600">${r.region}</td>
+            <td class="py-2.5 px-3 text-slate-600">${Tawsila.escapeHtml(r.region)}</td>
             <td class="py-2.5 px-3 text-slate-600">${r.duration}</td>
             <td class="py-2.5 px-3 font-extrabold text-red-700">${Tawsila.fmtDT(r.price)}</td>
             <td class="py-2.5 px-3"><a href="louage.html?route=${encodeURIComponent(r.id)}" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px] inline-block">حجز</a></td>

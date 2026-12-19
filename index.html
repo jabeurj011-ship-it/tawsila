@@ -11,15 +11,13 @@
 </head>
 <body class="min-h-screen">
   <main class="max-w-4xl mx-auto px-4 pt-4 pb-6 page-enter space-y-4">
-    <!-- Mode Notice -->
     <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
       <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
       <p id="modeBannerText" class="leading-relaxed">
-        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع محلي مع ربط خرائط Google حتى تربط Supabase.
       </p>
     </div>
 
-    <!-- Hero -->
     <section class="rounded-3xl bg-slate-900 text-white p-6 shadow-lg relative overflow-hidden">
       <div class="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-amber-500/20"></div>
       <div class="absolute left-8 -top-8 w-24 h-24 rounded-full bg-red-600/25"></div>
@@ -30,7 +28,7 @@
         </span>
         <h2 class="text-2xl font-extrabold leading-snug">احجز التاكسي الفردي أو مقعد اللواج في ثواني</h2>
         <p class="text-xs text-slate-300 leading-relaxed max-w-xl">
-          منصة خفيفة ومنظمة بصفحات مستقلة يسهل تطويرها وتوسيعها لاحقاً (لوحة سائقين، إدارة، دفع D17) مع ربط مباشر بقاعدة بيانات Supabase.
+          منصة خفيفة ومنظمة بصفحات مستقلة مع دعم خرائط Google لتحديد الموقع والمسار وربط مباشر بقاعدة بيانات Supabase.
         </p>
         <div class="flex flex-wrap gap-2.5 pt-2">
           <a href="taxi.html" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition">
@@ -45,7 +43,6 @@
       </div>
     </section>
 
-    <!-- Primary Service Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <a href="taxi.html" class="bg-white rounded-2xl border border-slate-200 hover:border-amber-400 p-5 shadow-sm transition flex items-start gap-3.5">
         <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -54,7 +51,7 @@
         <div>
           <h3 class="text-base font-extrabold text-slate-900">تاكسي فردي</h3>
           <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-            خريطة قابس التفاعلية، حساب العداد والتعريفة الليلية (×1.5)، رسوم المطار، وتتبع حالة السائق.
+            خريطة قابس التفاعلية (Google Maps)، حساب العداد والتعريفة الليلية (×1.5)، رسوم المطار، وتتبع حالة السائق.
           </p>
         </div>
       </a>
@@ -78,7 +75,7 @@
         <div>
           <h3 class="text-base font-extrabold text-slate-900">رحلاتي وتذاكري</h3>
           <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-            مراجعة الحجوزات النشطة والملغاة، عرض التذكرة الرقمية، وإلغاء الحجز مع تحرير المقاعد.
+            مراجعة الحجوزات النشطة والملغاة، عرض التذكرة الرقمية، وإلغاء الحجز مع فتح المسار في Google Maps.
           </p>
         </div>
       </a>
@@ -96,7 +93,6 @@
       </a>
     </section>
 
-    <!-- Popular Routes Quick Links -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-slate-900">أشهر الخطوط من محطة قابس</h3>

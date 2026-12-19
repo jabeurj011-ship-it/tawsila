@@ -3,6 +3,7 @@ window.Tawsila = (function () {
 
   const STORAGE_KEY = 'tawsila_bookings_v1';
   const SB_CONFIG_KEY = 'tawsila_supabase_cfg_v1';
+  const GMAPS_KEY_STORAGE = 'tawsila_gmaps_key_v1';
   const DEVICE_ID_KEY = 'tawsila_device_id_v1';
 
   let sbClient = null;
@@ -11,6 +12,7 @@ window.Tawsila = (function () {
   let activePageName = 'home';
   let onDataSyncedCallback = null;
   let currentTicketCode = '';
+  let gmapsPromise = null;
 
   function getDeviceId() {
     try {
@@ -58,6 +60,57 @@ window.Tawsila = (function () {
       if (!cfg) localStorage.removeItem(SB_CONFIG_KEY);
       else localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
     } catch (e) {}
+  }
+
+  function getGoogleMapsKey() {
+    try {
+      return (localStorage.getItem(GMAPS_KEY_STORAGE) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setGoogleMapsKey(key) {
+    try {
+      const clean = (key || '').trim();
+      if (!clean) localStorage.removeItem(GMAPS_KEY_STORAGE);
+      else localStorage.setItem(GMAPS_KEY_STORAGE, clean);
+    } catch (e) {}
+    gmapsPromise = null;
+  }
+
+  function loadGoogleMapsApi() {
+    const key = getGoogleMapsKey();
+    if (!key) return Promise.resolve(false);
+    if (window.google && window.google.maps) return Promise.resolve(true);
+    if (gmapsPromise) return gmapsPromise;
+
+    gmapsPromise = new Promise((resolve) => {
+      const existing = document.getElementById('googleMapsSdkScript');
+      if (existing) existing.remove();
+      const script = document.createElement('script');
+      script.id = 'googleMapsSdkScript';
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=ar&region=TN`;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve(Boolean(window.google && window.google.maps));
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+    return gmapsPromise;
+  }
+
+  function buildMapsSearchUrl(queryOrCoords) {
+    if (Array.isArray(queryOrCoords) && queryOrCoords.length === 2) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${queryOrCoords[0]},${queryOrCoords[1]}`)}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(queryOrCoords || ''))}`;
+  }
+
+  function buildMapsDirectionsUrl(origin, destination) {
+    const o = Array.isArray(origin) ? `${origin[0]},${origin[1]}` : String(origin || '');
+    const d = Array.isArray(destination) ? `${destination[0]},${destination[1]}` : String(destination || '');
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o)}&destination=${encodeURIComponent(d)}&travelmode=driving`;
   }
 
   const CLIENT_DEVICE_ID = getDeviceId();
@@ -199,7 +252,7 @@ window.Tawsila = (function () {
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <div class="flex items-center gap-2">
               <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
-              <h3 class="text-sm font-extrabold text-slate-900">ربط قاعدة بيانات Supabase</h3>
+              <h3 class="text-sm font-extrabold text-slate-900">إعدادات Supabase وخرائط Google</h3>
             </div>
             <button id="closeSupabaseModalBtn" type="button" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
               <i data-lucide="x" class="w-4 h-4"></i>
@@ -209,22 +262,24 @@ window.Tawsila = (function () {
             <div id="sbModalStatus" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
               الوضع الحالي: محاكاة محلية. الصق بيانات مشروع Supabase لتفعيل الحجز المباشر.
             </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              نفّذ ملف <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-800">supabase_schema.sql</code> داخل Supabase SQL Editor، ثم أدخل Project URL وAnon Key من إعدادات المشروع (API).
-            </p>
             <div>
-              <label for="sbUrlInput" class="block text-xs font-bold text-slate-700 mb-1">Project URL</label>
+              <label for="sbUrlInput" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
               <input id="sbUrlInput" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" dir="ltr"
                 class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-emerald-500" />
             </div>
             <div>
-              <label for="sbKeyInput" class="block text-xs font-bold text-slate-700 mb-1">Anon Public Key</label>
+              <label for="sbKeyInput" class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
               <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." dir="ltr"
                 class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-emerald-500" />
             </div>
+            <div>
+              <label for="gmapsKeyInput" class="block text-xs font-bold text-slate-700 mb-1">Google Maps API Key (اختياري للخريطة المدمجة)</label>
+              <input id="gmapsKeyInput" type="text" placeholder="AIzaSy..." dir="ltr"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-amber-500" />
+            </div>
             <div class="flex gap-2 pt-1">
               <button id="sbSaveConnectBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
-                حفظ والاتصال المباشر
+                حفظ وتطبيق
               </button>
               <button id="sbDisconnectBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
                 فصل
@@ -253,6 +308,7 @@ window.Tawsila = (function () {
       const cfg = loadSbConfig();
       document.getElementById('sbUrlInput').value = cfg ? cfg.url : '';
       document.getElementById('sbKeyInput').value = cfg ? cfg.anonKey : '';
+      document.getElementById('gmapsKeyInput').value = getGoogleMapsKey();
       updateSupabaseStatusUI();
       document.getElementById('supabaseModal').classList.remove('hidden');
     });
@@ -262,6 +318,16 @@ window.Tawsila = (function () {
     document.getElementById('sbSaveConnectBtn').addEventListener('click', async () => {
       const url = document.getElementById('sbUrlInput').value.trim();
       const key = document.getElementById('sbKeyInput').value.trim();
+      const gmapsKey = document.getElementById('gmapsKeyInput').value.trim();
+      setGoogleMapsKey(gmapsKey);
+
+      if (!url && !key) {
+        updateSupabaseStatusUI('تم حفظ مفتاح خرائط Google (الوضع المحلي لـ Supabase).');
+        showToast('تم حفظ إعدادات الخرائط', 'success');
+        document.getElementById('supabaseModal').classList.add('hidden');
+        if (onDataSyncedCallback) onDataSyncedCallback();
+        return;
+      }
       if (!url.startsWith('https://') || !key) {
         updateSupabaseStatusUI('الرجاء إدخال Project URL يبدأ بـ https:// وAnon Key صحيح.');
         return;
@@ -312,7 +378,7 @@ window.Tawsila = (function () {
     if (sbConnected) {
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 live-dot inline-block';
       if (label) label.textContent = 'متصل مباشر';
-      if (banner) banner.innerHTML = '<strong>متصل بقاعدة بيانات Supabase مباشرةً.</strong> الحجوزات والمقاعد الشاغرة تتحدث لحظياً من قاعدة بياناتك.';
+      if (banner) banner.innerHTML = '<strong>متصل بقاعدة بيانات Supabase مباشرةً.</strong> الحجوزات والمقاعد الشاغرة تتحدث لحظياً مع دعم خرائط Google.';
       if (modalStatus) {
         modalStatus.className = 'px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold';
         modalStatus.textContent = message || 'متصل بنجاح! البيانات تُقرأ وتُحفظ مباشرة في Supabase.';
@@ -320,7 +386,7 @@ window.Tawsila = (function () {
     } else {
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block';
       if (label) label.textContent = 'محاكاة';
-      if (banner) banner.innerHTML = '<strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.';
+      if (banner) banner.innerHTML = '<strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع محلي مع ربط خرائط Google حتى تربط Supabase.';
       if (modalStatus) {
         modalStatus.className = 'px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold';
         modalStatus.textContent = message || 'الوضع الحالي: محاكاة محلية. الصق بيانات مشروع Supabase لتفعيل الحجز المباشر.';
@@ -337,6 +403,8 @@ window.Tawsila = (function () {
       tierName: row.tier_name || '',
       from: row.origin,
       to: row.destination,
+      fromCoords: (row.origin_lat && row.origin_lng) ? [Number(row.origin_lat), Number(row.origin_lng)] : null,
+      toCoords: (row.dest_lat && row.dest_lng) ? [Number(row.dest_lat), Number(row.dest_lng)] : null,
       seatsLabel: row.seats_label || '',
       when: row.departure_label || '',
       payment: row.payment_method || 'كاش',
@@ -380,7 +448,11 @@ window.Tawsila = (function () {
       }
 
       if (Array.isArray(bookingsRes.data)) {
-        saveBookings(bookingsRes.data.map(mapDbBooking));
+        const remote = bookingsRes.data.map(mapDbBooking);
+        const localOnly = loadBookings().filter(b => !b.fromSupabase && b.status === 'active');
+        const remoteIds = new Set(remote.map(b => b.id));
+        const merged = [...remote, ...localOnly.filter(b => !remoteIds.has(b.id))];
+        saveBookings(merged);
       }
 
       sbConnected = true;
@@ -433,6 +505,9 @@ window.Tawsila = (function () {
   function openTicketModal(booking) {
     currentTicketCode = booking.code;
     const isLouage = booking.type === 'louage';
+    const mapsHref = booking.fromCoords && booking.toCoords
+      ? buildMapsDirectionsUrl(booking.fromCoords, booking.toCoords)
+      : buildMapsSearchUrl(`${booking.from} إلى ${booking.to}`);
     const body = document.getElementById('ticketModalBody');
     body.innerHTML = `
       <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold ${isLouage ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}">
@@ -448,7 +523,9 @@ window.Tawsila = (function () {
         <div class="flex justify-between gap-2"><span class="text-slate-500">الدفع:</span><span class="font-bold text-slate-900">${escapeHtml(booking.payment)}</span></div>
         <div class="flex justify-between gap-2 pt-1.5 border-t border-slate-200"><span class="text-slate-500 font-bold">المبلغ:</span><span class="font-extrabold text-base ${isLouage ? 'text-red-700' : 'text-amber-700'}">${fmtDT(booking.total)}</span></div>
       </div>
-      <p class="text-[10px] text-slate-400">تذكرة محاكاة للعرض أو مرتبطة بقاعدة بيانات Supabase الخاصة بك.</p>
+      <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-200">
+        فتح الموقع في خرائط Google
+      </a>
     `;
     document.getElementById('ticketModal').classList.remove('hidden');
   }
@@ -480,6 +557,9 @@ window.Tawsila = (function () {
     openTicketModal,
     mapDbBooking,
     syncFromSupabase,
+    loadGoogleMapsApi,
+    buildMapsSearchUrl,
+    buildMapsDirectionsUrl,
     isSupabaseConnected: () => sbConnected && Boolean(sbClient),
     getSupabaseClient: () => sbClient,
   };

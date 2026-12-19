@@ -16,11 +16,10 @@
     <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
       <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
       <p id="modeBannerText" class="leading-relaxed">
-        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع والمقاعد محاكاة محلية حتى تربط Supabase من الزر بالأعلى.
+        <strong>أسعار الخطوط الرسمية مرجعية من محطة لواج قابس.</strong> التتبع محلي مع ربط خرائط Google حتى تربط Supabase.
       </p>
     </div>
 
-    <!-- Active Taxi Tracker -->
     <div id="activeTaxiCard" class="hidden rounded-2xl bg-slate-900 text-white p-4 shadow-lg border border-slate-800">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
@@ -43,20 +42,23 @@
         </div>
       </div>
       <p id="taxiActiveRoute" class="text-xs text-slate-300 mb-3 truncate"></p>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
+        <a id="taxiActiveMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">خرائط Google</a>
         <button id="taxiAdvanceBtn" type="button" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">تحديث حالة الرحلة</button>
         <button id="taxiCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-bold text-xs transition">إلغاء</button>
       </div>
     </div>
 
-    <!-- Map -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+      <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-bold flex items-center gap-1.5">
           <i data-lucide="map" class="w-4 h-4 text-amber-600"></i>
-          خريطة قابس التفاعلية
+          خريطة قابس التفاعلية (Google Maps)
         </h2>
-        <span class="text-[11px] text-slate-500">اضغط على الخريطة لتحديد الوصول</span>
+        <div class="flex items-center gap-2">
+          <button id="locateMeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">موقعي الحالي</button>
+          <a id="openGoogleMapsDirBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold">فتح في Google Maps</a>
+        </div>
       </div>
       <div id="taxiMap" class="w-full h-60 md:h-72 bg-slate-100"></div>
       <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
@@ -69,7 +71,6 @@
       </div>
     </div>
 
-    <!-- Booking Form -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -136,8 +137,8 @@
       const s = {
         from: D.GABES_PLACES[0].name,
         to: D.GABES_PLACES[1].name,
-        fromCoords: D.GABES_PLACES[0].coords,
-        toCoords: D.GABES_PLACES[1].coords,
+        fromCoords: [...D.GABES_PLACES[0].coords],
+        toCoords: [...D.GABES_PLACES[1].coords],
         distanceKm: 3.5,
         tier: 'basic',
         isNight: hr >= 21 || hr < 5,
@@ -145,7 +146,8 @@
         activeRideId: null,
         stageIndex: 0,
       };
-      let map, fromMarker, toMarker, routeLine;
+      let leafletMap, fromMarker, toMarker, routeLine;
+      let gMap, gFromMarker, gToMarker, gPolyline;
 
       function calcKm(a, b) {
         const R = 6371;
@@ -165,12 +167,18 @@
         return { total, note, tierObj };
       }
 
+      function updateGoogleMapsLink() {
+        const btn = document.getElementById('openGoogleMapsDirBtn');
+        if (btn) btn.href = Tawsila.buildMapsDirectionsUrl(s.fromCoords, s.toCoords);
+      }
+
       function renderPricing() {
         const { total, note } = computeFare();
         document.getElementById('distanceReadout').textContent = `المسافة التقديرية: ${s.distanceKm} كم`;
         document.getElementById('taxiDistanceLabel').textContent = `${s.distanceKm} كم`;
         document.getElementById('taxiTotalFare').textContent = Tawsila.fmtDT(total);
         document.getElementById('taxiFareNote').textContent = note;
+        updateGoogleMapsLink();
 
         const nb = document.getElementById('nightToggleBtn');
         const np = document.getElementById('nightStatusPill');
@@ -208,7 +216,9 @@
         wrap.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
           const p = D.GABES_PLACES.find(x => x.id === btn.dataset.placeId);
           if (!p) return;
-          s.to = p.name; s.toCoords = p.coords; s.distanceKm = p.distFromCenter;
+          s.to = p.name;
+          s.toCoords = [...p.coords];
+          s.distanceKm = p.distFromCenter;
           document.getElementById('taxiToInput').value = p.name;
           document.getElementById('taxiDistanceSlider').value = p.distFromCenter;
           updateMarkers();
@@ -217,14 +227,33 @@
       }
 
       function updateMarkers() {
-        if (!map) return;
+        if (gMap && gFromMarker && gToMarker && gPolyline) {
+          const pFrom = { lat: s.fromCoords[0], lng: s.fromCoords[1] };
+          const pTo = { lat: s.toCoords[0], lng: s.toCoords[1] };
+          gFromMarker.setPosition(pFrom);
+          gToMarker.setPosition(pTo);
+          gPolyline.setPath([pFrom, pTo]);
+          const bounds = new window.google.maps.LatLngBounds();
+          bounds.extend(pFrom);
+          bounds.extend(pTo);
+          gMap.fitBounds(bounds, 40);
+          return;
+        }
+        if (!leafletMap) return;
         fromMarker.setLatLng(s.fromCoords);
         toMarker.setLatLng(s.toCoords);
         routeLine.setLatLngs([s.fromCoords, s.toCoords]);
-        try { map.fitBounds([s.fromCoords, s.toCoords], { padding: [35, 35], maxZoom: 15 }); } catch (e) {}
+        try { leafletMap.fitBounds([s.fromCoords, s.toCoords], { padding: [35, 35], maxZoom: 15 }); } catch (e) {}
+      }
+
+      function restoreActiveRideId() {
+        const list = Tawsila.loadBookings();
+        const latest = list.find(b => b.type === 'taxi' && b.status === 'active');
+        s.activeRideId = latest ? latest.id : null;
       }
 
       function renderActiveCard() {
+        restoreActiveRideId();
         const card = document.getElementById('activeTaxiCard');
         const active = Tawsila.loadBookings().find(b => b.id === s.activeRideId && b.status === 'active' && b.type === 'taxi');
         if (!active) { card.classList.add('hidden'); return; }
@@ -237,29 +266,71 @@
         document.getElementById('taxiActiveFare').textContent = Tawsila.fmtDT(active.total);
         document.getElementById('taxiActivePay').textContent = active.payment;
         document.getElementById('taxiActiveRoute').textContent = `من: ${active.from} ← إلى: ${active.to}`;
+        const mapsLink = document.getElementById('taxiActiveMapsLink');
+        mapsLink.href = active.fromCoords && active.toCoords
+          ? Tawsila.buildMapsDirectionsUrl(active.fromCoords, active.toCoords)
+          : Tawsila.buildMapsSearchUrl(`${active.from} إلى ${active.to}`);
       }
 
-      function initMap() {
+      function onPickedDestination(lat, lng) {
+        s.toCoords = [lat, lng];
+        s.to = `موقع محدد في Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        document.getElementById('taxiToInput').value = s.to;
+        s.distanceKm = Math.max(1, Math.min(45, Math.round(calcKm(s.fromCoords, s.toCoords) * 2) / 2));
+        document.getElementById('taxiDistanceSlider').value = s.distanceKm;
+        updateMarkers();
+        renderPricing();
+      }
+
+      async function initMap() {
         const el = document.getElementById('taxiMap');
-        if (!el || typeof L === 'undefined') return;
+        if (!el) return;
+
+        const gmapsOk = await Tawsila.loadGoogleMapsApi();
+        if (gmapsOk && window.google && window.google.maps) {
+          gMap = new window.google.maps.Map(el, {
+            center: { lat: D.GABES_CENTER[0], lng: D.GABES_CENTER[1] },
+            zoom: 13,
+            mapTypeControl: false,
+            streetViewControl: false,
+          });
+          gFromMarker = new window.google.maps.Marker({
+            position: { lat: s.fromCoords[0], lng: s.fromCoords[1] },
+            map: gMap,
+            label: 'A',
+          });
+          gToMarker = new window.google.maps.Marker({
+            position: { lat: s.toCoords[0], lng: s.toCoords[1] },
+            map: gMap,
+            label: 'B',
+          });
+          gPolyline = new window.google.maps.Polyline({
+            path: [
+              { lat: s.fromCoords[0], lng: s.fromCoords[1] },
+              { lat: s.toCoords[0], lng: s.toCoords[1] },
+            ],
+            strokeColor: '#d97706',
+            strokeOpacity: 0.9,
+            strokeWeight: 4,
+            map: gMap,
+          });
+          gMap.addListener('click', (e) => onPickedDestination(e.latLng.lat(), e.latLng.lng()));
+          updateMarkers();
+          return;
+        }
+
+        if (typeof L === 'undefined') return;
         try {
-          map = L.map('taxiMap').setView(D.GABES_CENTER, 13);
-          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }).addTo(map);
+          leafletMap = L.map('taxiMap').setView(D.GABES_CENTER, 13);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }).addTo(leafletMap);
           [[33.8842, 10.1010], [33.8788, 10.0942], [33.8878, 10.0898]].forEach((pos, i) => {
-            L.circleMarker(pos, { radius: 7, color: '#b45309', fillColor: '#f59e0b', fillOpacity: 1, weight: 2 }).addTo(map).bindPopup(`تاكسي متاح #${i + 1}`);
+            L.circleMarker(pos, { radius: 7, color: '#b45309', fillColor: '#f59e0b', fillOpacity: 1, weight: 2 }).addTo(leafletMap).bindPopup(`تاكسي متاح #${i + 1}`);
           });
-          fromMarker = L.circleMarker(s.fromCoords, { radius: 9, color: '#065f46', fillColor: '#10b981', fillOpacity: 1, weight: 3 }).addTo(map);
-          toMarker = L.circleMarker(s.toCoords, { radius: 9, color: '#991b1b', fillColor: '#dc2626', fillOpacity: 1, weight: 3 }).addTo(map);
-          routeLine = L.polyline([s.fromCoords, s.toCoords], { color: '#d97706', weight: 3, dashArray: '6, 6' }).addTo(map);
-          map.on('click', e => {
-            s.toCoords = [e.latlng.lat, e.latlng.lng];
-            s.to = `موقع محدد (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
-            document.getElementById('taxiToInput').value = s.to;
-            s.distanceKm = Math.max(1, Math.min(45, Math.round(calcKm(s.fromCoords, s.toCoords) * 2) / 2));
-            document.getElementById('taxiDistanceSlider').value = s.distanceKm;
-            updateMarkers();
-            renderPricing();
-          });
+          fromMarker = L.circleMarker(s.fromCoords, { radius: 9, color: '#065f46', fillColor: '#10b981', fillOpacity: 1, weight: 3 }).addTo(leafletMap);
+          toMarker = L.circleMarker(s.toCoords, { radius: 9, color: '#991b1b', fillColor: '#dc2626', fillOpacity: 1, weight: 3 }).addTo(leafletMap);
+          routeLine = L.polyline([s.fromCoords, s.toCoords], { color: '#d97706', weight: 3, dashArray: '6, 6' }).addTo(leafletMap);
+          leafletMap.on('click', e => onPickedDestination(e.latlng.lat, e.latlng.lng));
+          setTimeout(() => { try { leafletMap.invalidateSize(); } catch (e) {} }, 150);
         } catch (e) {}
       }
 
@@ -273,9 +344,33 @@
         renderActiveCard();
         initMap();
 
+        document.getElementById('locateMeBtn').addEventListener('click', () => {
+          if (!navigator.geolocation) {
+            Tawsila.showToast('المتصفح لا يدعم تحديد الموقع GPS', 'error');
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              s.fromCoords = [pos.coords.latitude, pos.coords.longitude];
+              s.from = `موقعي الحالي (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+              document.getElementById('taxiFromInput').value = s.from;
+              s.distanceKm = Math.max(1, Math.min(45, Math.round(calcKm(s.fromCoords, s.toCoords) * 2) / 2));
+              document.getElementById('taxiDistanceSlider').value = s.distanceKm;
+              updateMarkers();
+              renderPricing();
+              Tawsila.showToast('تم تحديث نقطة الانطلاق بموقعك', 'success');
+            },
+            () => Tawsila.showToast('تعذّر الوصول إلى موقعك الحالي', 'error')
+          );
+        });
+
         document.getElementById('taxiFromInput').addEventListener('input', e => { s.from = e.target.value; renderPricing(); });
         document.getElementById('taxiToInput').addEventListener('input', e => { s.to = e.target.value; renderPricing(); });
-        document.getElementById('taxiDistanceSlider').addEventListener('input', e => { s.distanceKm = Number(e.target.value); renderPricing(); });
+        document.getElementById('taxiDistanceSlider').addEventListener('input', e => {
+          s.distanceKm = Number(e.target.value);
+          updateMarkers();
+          renderPricing();
+        });
         document.getElementById('nightToggleBtn').addEventListener('click', () => { s.isNight = !s.isNight; renderPricing(); });
         document.querySelectorAll('.taxi-pay-btn').forEach(btn => btn.addEventListener('click', () => { s.payment = btn.dataset.taxiPay; renderPricing(); }));
 
@@ -283,11 +378,19 @@
           if (!s.from.trim() || !s.to.trim()) { Tawsila.showToast('أدخل نقطة الانطلاق والوجهة', 'error'); return; }
           const { total, tierObj } = computeFare();
           const localBooking = {
-            id: 'b_' + Date.now(), type: 'taxi', code: Tawsila.genCode('TXI'),
-            title: `تاكسي فردي (${tierObj.name})`, tierName: tierObj.name,
-            from: s.from.trim(), to: s.to.trim(),
+            id: 'b_' + Date.now(),
+            type: 'taxi',
+            code: Tawsila.genCode('TXI'),
+            title: `تاكسي فردي (${tierObj.name})`,
+            tierName: tierObj.name,
+            from: s.from.trim(),
+            to: s.to.trim(),
+            fromCoords: [...s.fromCoords],
+            toCoords: [...s.toCoords],
             when: 'انطلاق فوري • ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' }),
-            payment: s.payment, total, status: 'active',
+            payment: s.payment,
+            total,
+            status: 'active',
           };
           const list = Tawsila.loadBookings();
           if (Tawsila.isSupabaseConnected()) {
@@ -301,6 +404,8 @@
               status: 'active', client_device_id: Tawsila.CLIENT_DEVICE_ID,
             }).select().single();
             const saved = (!error && data) ? Tawsila.mapDbBooking(data) : localBooking;
+            if (!saved.fromCoords) saved.fromCoords = [...s.fromCoords];
+            if (!saved.toCoords) saved.toCoords = [...s.toCoords];
             list.unshift(saved);
             Tawsila.saveBookings(list);
             s.activeRideId = saved.id;
@@ -325,7 +430,15 @@
           const b = list.find(x => x.id === s.activeRideId);
           if (!b) return;
           if (Tawsila.isSupabaseConnected() && b.fromSupabase) {
-            await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', { p_booking_id: b.id, p_client_device_id: Tawsila.CLIENT_DEVICE_ID });
+            const { error } = await Tawsila.getSupabaseClient().rpc('cancel_tawsila_booking', {
+              p_booking_id: b.id,
+              p_client_device_id: Tawsila.CLIENT_DEVICE_ID,
+            });
+            if (error) {
+              Tawsila.showToast('تعذّر إلغاء الرحلة في قاعدة البيانات', 'error');
+              Tawsila.syncFromSupabase();
+              return;
+            }
           }
           b.status = 'cancelled';
           Tawsila.saveBookings(list);
